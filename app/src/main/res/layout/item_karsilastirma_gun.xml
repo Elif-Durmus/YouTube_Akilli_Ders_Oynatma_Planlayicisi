@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:orientation="vertical"
+    android:background="@drawable/bg_smoke_card"
+    android:padding="10dp">
+
+    <!-- Gün Başlığı (Örn: Gün 1 - 17 Kasım Salı) -->
+    <TextView
+        android:id="@+id/tvKarsilastirmaGunBaslik"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_ice_pill"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:text="Gün 1"
+        android:textColor="@color/slate_dark"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- İki Yöntem Yan Yana (Sol: SPT, Sağ: Greedy) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <!-- SOL SÜTUN: Yöntem 1 (SPT) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="#F8FAFC"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <TextView
+                android:id="@+id/tvSptGunSure"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="SPT: 0 dk"
+                android:textColor="@color/slate_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSptGunVideolar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="- Video 1"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Dikey Ayırıcı Çizgi -->
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="#CBD5E1" />
+
+        <!-- SAĞ SÜTUN: Yöntem 2 (Greedy Load Balancing) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="#F8FAFC"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <TextView
+                android:id="@+id/tvGreedyGunSure"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Greedy: 0 dk"
+                android:textColor="@color/slate_dark"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGreedyGunVideolar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="- Video 1"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</LinearLayout>

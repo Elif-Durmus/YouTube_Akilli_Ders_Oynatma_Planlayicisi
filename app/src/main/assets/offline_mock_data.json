@@ -1,0 +1,82 @@
+[
+  {
+    "id": "1",
+    "title": "1. Algoritma Analizi ve Big-O Notasyonu",
+    "duration": "14:30",
+    "duration_seconds": 870,
+    "youtube_video_id": "v4cd1O4zkGw",
+    "thumbnail_url": "https://i.ytimg.com/vi/v4cd1O4zkGw/hqdefault.jpg"
+  },
+  {
+    "id": "2",
+    "title": "2. Bağlı Listeler (Linked Lists) ve İşaretçiler",
+    "duration": "22:15",
+    "duration_seconds": 1335,
+    "youtube_video_id": "njTh_OwMljA",
+    "thumbnail_url": "https://i.ytimg.com/vi/njTh_OwMljA/hqdefault.jpg"
+  },
+  {
+    "id": "3",
+    "title": "3. Yığın (Stack) ve Kuyruk (Queue) Yapıları",
+    "duration": "18:40",
+    "duration_seconds": 1120,
+    "youtube_video_id": "wjI1WNcIntg",
+    "thumbnail_url": "https://i.ytimg.com/vi/wjI1WNcIntg/hqdefault.jpg"
+  },
+  {
+    "id": "4",
+    "title": "4. Özyineleme (Recursion) ve Çağrı Yığını",
+    "duration": "31:00",
+    "duration_seconds": 1860,
+    "youtube_video_id": "KEEKn7Me-ms",
+    "thumbnail_url": "https://i.ytimg.com/vi/KEEKn7Me-ms/hqdefault.jpg"
+  },
+  {
+    "id": "5",
+    "title": "5. İkili Arama Ağaçları (BST) ve Gezinme",
+    "duration": "45:20",
+    "duration_seconds": 2720,
+    "youtube_video_id": "oSWTXtMglKE",
+    "thumbnail_url": "https://i.ytimg.com/vi/oSWTXtMglKE/hqdefault.jpg"
+  },
+  {
+    "id": "6",
+    "title": "6. AVL Ağaçları ve Dengeleme Rotasyonları",
+    "duration": "50:00",
+    "duration_seconds": 3000,
+    "youtube_video_id": "jDM6_TnYIqE",
+    "thumbnail_url": "https://i.ytimg.com/vi/jDM6_TnYIqE/hqdefault.jpg"
+  },
+  {
+    "id": "7",
+    "title": "7. Hash Tabloları ve Çakışma Çözümleri",
+    "duration": "28:10",
+    "duration_seconds": 1690,
+    "youtube_video_id": "shs0KM3wKv8",
+    "thumbnail_url": "https://i.ytimg.com/vi/shs0KM3wKv8/hqdefault.jpg"
+  },
+  {
+    "id": "8",
+    "title": "8. Graf Teorisi: BFS ve DFS Algoritmaları",
+    "duration": "52:45",
+    "duration_seconds": 3165,
+    "youtube_video_id": "zaBhtODEL0w",
+    "thumbnail_url": "https://i.ytimg.com/vi/zaBhtODEL0w/hqdefault.jpg"
+  },
+  {
+    "id": "9",
+    "title": "9. Dijkstra En Kısa Yol Algoritması",
+    "duration": "19:50",
+    "duration_seconds": 1190,
+    "youtube_video_id": "GazC3A4OQTE",
+    "thumbnail_url": "https://i.ytimg.com/vi/GazC3A4OQTE/hqdefault.jpg"
+  },
+  {
+    "id": "10",
+    "title": "10. Dinamik Programlama (Dynamic Programming)",
+    "duration": "1:18:00",
+    "duration_seconds": 4680,
+    "youtube_video_id": "oBt53YbR9Kk",
+    "thumbnail_url": "https://i.ytimg.com/vi/oBt53YbR9Kk/hqdefault.jpg"
+  }
+]

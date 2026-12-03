@@ -187,11 +187,12 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Oynatma listeleri başlığı -->
+    <!-- Etkin oynatma listesi başlığı -->
     <TextView
+        android:id="@+id/tvListeBasligi"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Oynatma Listeleri"
+        android:text="Etkin Oynatma Listesi"
         android:textStyle="bold"
         android:textSize="14sp"
         android:textColor="@color/slate_dark"

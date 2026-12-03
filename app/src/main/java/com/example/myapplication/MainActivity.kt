@@ -12,7 +12,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.android.volley.NetworkError
@@ -33,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webViewPlayer: WebView
     private lateinit var tvActiveTitle: TextView
     private lateinit var tvRemainingTime: TextView
+    private var tvListeBasligi: TextView? = null
     private lateinit var btnProgramAksiyon: Button
     private lateinit var btnOpenSchedule: Button
 
@@ -86,6 +86,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+        @JavascriptInterface
+        fun videoBitti() {
+            runOnUiThread {
+                siradakiVideoyaGec()
+            }
+        }
     }
 
     // Kalan saniyeyi 'Kalan: 1 sa 15 dk 20 sn' veya 'Kalan: 45 dk 10 sn' yapar
@@ -111,18 +118,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun listeBasliginiGuncelle(baslik: String = "Etkin Oynatma Listesi") {
+        tvListeBasligi?.text = baslik
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        UygulamaBaglami.context = applicationContext
+
         webViewPlayer = findViewById(R.id.webViewPlayer)
         tvActiveTitle = findViewById(R.id.tvActiveTitle)
         tvRemainingTime = findViewById(R.id.tvRemainingTime)
+        // activity_main.xml'deki başlık TextView ID'si farklıysa burayı kendi ID'nle değiştir
+        tvListeBasligi = findViewById(R.id.tvListeBasligi)
         btnProgramAksiyon = findViewById(R.id.btnSetPlan)
         btnOpenSchedule = findViewById(R.id.btnOpenSchedule)
         searchViewCourses = findViewById(R.id.searchViewCourses)
         recyclerViewLectures = findViewById(R.id.recyclerViewLectures)
+
+        listeBasliginiGuncelle("Etkin Oynatma Listesi")
 
         btnSpeed1x = findViewById(R.id.btnSpeed1x)
         btnSpeed15x = findViewById(R.id.btnSpeed15x)
@@ -153,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         courseAdapter = CourseAdapter(courseList) { selectedCourse ->
             currentCourseName = selectedCourse.title
             currentCourseKey = selectedCourse.key
+            listeBasliginiGuncelle("Etkin Oynatma Listesi")
             dersleriGetir(selectedCourse.key, refresh = false)
         }
         recyclerViewCourses.adapter = courseAdapter
@@ -164,6 +182,7 @@ class MainActivity : AppCompatActivity() {
         btnOpenSchedule.setOnClickListener {
             val intent = Intent(this, ScheduleActivity::class.java)
             intent.putExtra("mevcutDersler", fullLectureList)
+            intent.putExtra("backendUrl", BACKEND_URL.replace("/api/lectures", ""))
             startActivity(intent)
         }
 
@@ -214,6 +233,7 @@ class MainActivity : AppCompatActivity() {
                     if (gunlukDk <= 0L) {
                         val intent = Intent(this, ScheduleActivity::class.java)
                         intent.putExtra("mevcutDersler", fullLectureList)
+                        intent.putExtra("backendUrl", BACKEND_URL.replace("/api/lectures", ""))
                         startActivity(intent)
                     } else {
                         totalTargetMinutes = gunlukDk
@@ -230,14 +250,73 @@ class MainActivity : AppCompatActivity() {
         }
 
         aramaFiltresiniAyarla()
-        oynatmaListeleriniGetir()
+        //oynatmaListeleriniGetir()
         dersleriGetir(currentCourseKey, refresh = false)
         kaydedilenIlerlemeyiKontrolEt()
     }
 
     override fun onResume() {
         super.onResume()
+        listeBasliginiGuncelle("Etkin Oynatma Listesi")
         programDurumunuGuncelle()
+        listeyiProgramaGoreSirala()
+
+        if (!isTimerRunning && remainingTimeSeconds == 0L && displayedLectureList.isNotEmpty()) {
+            val sp = getSharedPreferences("PlanKayitlari", Context.MODE_PRIVATE)
+            val ilkVideoId = sp.getString("ilkGunIlkVideoId", "") ?: ""
+            if (ilkVideoId.isNotEmpty()) {
+                val hedefDers = displayedLectureList.find {
+                    (it.youtubeVideoId.ifEmpty { it.id }) == ilkVideoId
+                } ?: displayedLectureList[0]
+
+                if (currentPlayingLecture?.youtubeVideoId != hedefDers.youtubeVideoId) {
+                    dersiBaslat(hedefDers)
+                }
+            }
+        }
+    }
+
+    private fun listeyiProgramaGoreSirala() {
+        val sp = getSharedPreferences("PlanKayitlari", Context.MODE_PRIVATE)
+        val planSirasiStr = sp.getString("planVideoSirasi", "") ?: ""
+        if (planSirasiStr.isEmpty() || fullLectureList.isEmpty()) return
+
+        val dbHelper = ProgressDbHelper(this)
+        val durumlar = dbHelper.tumDurumlariGetir()
+
+        val siraliIdListesi = planSirasiStr.split(",").filter { it.isNotEmpty() }
+        val siraHaritasi = siraliIdListesi.withIndex().associate { it.value to it.index }
+
+        // 1. Tamamlanmamış videoları seçilen yöntemin sırasına göre öne al
+        // 2. Tamamlanan videoları en alta yerleştir
+        val yeniSira = fullLectureList.sortedWith(
+            compareBy<Lecture> { ders ->
+                val key = ders.youtubeVideoId.ifEmpty { ders.id }
+                if (durumlar[key] == ProgressDbHelper.DURUM_TAMAMLANDI) 1 else 0
+            }.thenBy { ders ->
+                val key = ders.youtubeVideoId.ifEmpty { ders.id }
+                siraHaritasi[key] ?: Int.MAX_VALUE
+            }
+        )
+
+        displayedLectureList.clear()
+        displayedLectureList.addAll(yeniSira)
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun siradakiVideoyaGec() {
+        val mevcut = currentPlayingLecture ?: return
+        val mevcutIndex = displayedLectureList.indexOfFirst {
+            (it.youtubeVideoId.ifEmpty { it.id }) == (mevcut.youtubeVideoId.ifEmpty { mevcut.id })
+        }
+
+        if (mevcutIndex != -1 && mevcutIndex + 1 < displayedLectureList.size) {
+            val siradakiDers = displayedLectureList[mevcutIndex + 1]
+            Toast.makeText(this, "Sıradaki derse geçiliyor: ${siradakiDers.title}", Toast.LENGTH_SHORT).show()
+            derseTiklandiginda(siradakiDers)
+        } else {
+            Toast.makeText(this, "Programdaki tüm dersler tamamlandı!", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun sayaciDuraklat() {
@@ -288,20 +367,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun derseTiklandiginda(selectedLecture: Lecture) {
-        if (remainingTimeSeconds > 0 && selectedLecture.durationSeconds > 0) {
+        val sp = getSharedPreferences("PlanKayitlari", Context.MODE_PRIVATE)
+        val gunlukPlanSaniyesi = sp.getLong("gunlukDk", 0L) * 60L
+
+        val kontrolEdilecekSureSn = when {
+            remainingTimeSeconds > 0L -> remainingTimeSeconds
+            gunlukPlanSaniyesi > 0L -> gunlukPlanSaniyesi
+            else -> 0L
+        }
+
+        if (kontrolEdilecekSureSn > 0L && selectedLecture.durationSeconds > 0) {
             val videoSeconds = selectedLecture.durationSeconds.toLong()
             val minRequiredSeconds = videoSeconds / 3
-            val remainingMinutes = remainingTimeSeconds / 60
-            val videoMinutes = videoSeconds / 60
+            val kalanDakika = kontrolEdilecekSureSn / 60
+            val videoDakika = videoSeconds / 60
 
-            val kalanMetin = dakikayiMetneCevir(remainingMinutes)
-            val videoMetin = dakikayiMetneCevir(videoMinutes)
+            val kalanMetin = dakikayiMetneCevir(kalanDakika)
+            val videoMetin = dakikayiMetneCevir(videoDakika)
 
-            if (remainingTimeSeconds < minRequiredSeconds) {
+            if (kontrolEdilecekSureSn < minRequiredSeconds) {
                 AlertDialog.Builder(this)
                     .setTitle("Ders Başlatılamaz (1/3 Kuralı)")
                     .setMessage(
-                        "Kalan çalışma süreniz ($kalanMetin), bu dersin süresinin ($videoMetin) üçte birinden daha az.\n\n" +
+                        "Kalan/planlanan çalışma süreniz ($kalanMetin), bu dersin süresinin ($videoMetin) üçte birinden daha az.\n\n" +
                                 "Dikkatinizin bölünmemesi için yeni derse başlanamaz."
                     )
                     .setPositiveButton("Anladım", null)
@@ -312,7 +400,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            if (remainingTimeSeconds < videoSeconds) {
+            if (kontrolEdilecekSureSn < videoSeconds) {
                 AlertDialog.Builder(this)
                     .setTitle("Süre Aşımı Uyarısı")
                     .setMessage(
@@ -397,6 +485,14 @@ class MainActivity : AppCompatActivity() {
                             if (timeUpdater) {
                                 clearInterval(timeUpdater);
                                 timeUpdater = null;
+                            }
+                        } else if (event.data == YT.PlayerState.ENDED) {
+                            if (timeUpdater) {
+                                clearInterval(timeUpdater);
+                                timeUpdater = null;
+                            }
+                            if (window.AndroidBridge && window.AndroidBridge.videoBitti) {
+                                window.AndroidBridge.videoBitti();
                             }
                         } else {
                             if (timeUpdater) {
@@ -524,26 +620,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun aramaEkraniniAc() {
-        val titles = ArrayList<String>()
-        val ids = ArrayList<String>()
-        val durations = ArrayList<String>()
-        val durationSecondsList = ArrayList<Int>()
-        val thumbs = ArrayList<String>()
-
-        for (lec in fullLectureList) {
-            titles.add(lec.title)
-            ids.add(lec.youtubeVideoId)
-            durations.add(lec.duration)
-            durationSecondsList.add(lec.durationSeconds)
-            thumbs.add(lec.thumbnailUrl)
-        }
-
+        val rootBackendUrl = BACKEND_URL.replace("/api/lectures", "")
         val intent = Intent(this, SearchActivity::class.java).apply {
-            putStringArrayListExtra("LECTURE_TITLES", titles)
-            putStringArrayListExtra("LECTURE_IDS", ids)
-            putStringArrayListExtra("LECTURE_DURATIONS", durations)
-            putIntegerArrayListExtra("LECTURE_DURATION_SECONDS", durationSecondsList)
-            putStringArrayListExtra("LECTURE_THUMBS", thumbs)
+            putExtra("BASE_URL", rootBackendUrl)
         }
         startActivityForResult(intent, 1001)
     }
@@ -551,18 +630,33 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 1001 && resultCode == RESULT_OK && data != null) {
+            val playlistVideos = data.getSerializableExtra("PLAYLIST_VIDEOS") as? ArrayList<Lecture>
+            val playlistTitle = data.getStringExtra("SELECTED_PLAYLIST_TITLE") ?: ""
+            val playlistId = data.getStringExtra("SELECTED_PLAYLIST_ID") ?: ""
             val videoId = data.getStringExtra("SELECTED_VIDEO_ID") ?: ""
             val title = data.getStringExtra("SELECTED_TITLE") ?: ""
             val durationStr = data.getStringExtra("SELECTED_DURATION") ?: ""
             val durationSec = data.getIntExtra("SELECTED_DURATION_SECONDS", 0)
             val thumbUrl = data.getStringExtra("SELECTED_THUMB") ?: ""
 
+            if (!playlistVideos.isNullOrEmpty()) {
+                if (playlistTitle.isNotEmpty()) {
+                    currentCourseName = playlistTitle
+                }
+                if (playlistId.isNotEmpty()) {
+                    currentCourseKey = playlistId
+                }
+                listeBasliginiGuncelle("Etkin Oynatma Listesi")
+                fullLectureList.clear()
+                fullLectureList.addAll(playlistVideos)
+                displayedLectureList.clear()
+                displayedLectureList.addAll(playlistVideos)
+                adapter.notifyDataSetChanged()
+            }
+
             if (videoId.isNotEmpty()) {
-                val foundLecture = fullLectureList.find { it.youtubeVideoId == videoId }
-                if (foundLecture != null) {
-                    derseTiklandiginda(foundLecture)
-                } else {
-                    val tempLecture = Lecture(
+                val targetLecture = fullLectureList.find { it.youtubeVideoId == videoId }
+                    ?: Lecture(
                         id = videoId,
                         title = title,
                         duration = durationStr,
@@ -570,13 +664,12 @@ class MainActivity : AppCompatActivity() {
                         youtubeVideoId = videoId,
                         thumbnailUrl = thumbUrl
                     )
-                    derseTiklandiginda(tempLecture)
-                }
+                derseTiklandiginda(targetLecture)
             }
         }
     }
 
-    private fun oynatmaListeleriniGetir() {
+    /*private fun oynatmaListeleriniGetir() {
         val playlistsUrl = BACKEND_URL.replace("/api/lectures", "/api/playlists")
         val queue = Volley.newRequestQueue(this)
         val jsonArrayRequest = object : JsonArrayRequest(
@@ -617,7 +710,7 @@ class MainActivity : AppCompatActivity() {
 
         queue.add(jsonArrayRequest)
     }
-
+*/
     private fun dersleriGetir(courseKey: String = "algorithms", refresh: Boolean = false) {
         val url = "$BACKEND_URL?course=$courseKey&refresh=$refresh"
         val queue = Volley.newRequestQueue(this)
@@ -626,6 +719,7 @@ class MainActivity : AppCompatActivity() {
             url,
             null,
             { response ->
+                listeBasliginiGuncelle("Etkin Oynatma Listesi")
                 fullLectureList.clear()
                 displayedLectureList.clear()
                 try {
@@ -643,6 +737,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     displayedLectureList.addAll(fullLectureList)
+                    listeyiProgramaGoreSirala()
                     adapter.notifyDataSetChanged()
 
                     val prefs = getSharedPreferences("StudyPlannerPrefs", Context.MODE_PRIVATE)
@@ -659,6 +754,8 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             { error ->
+                SistemAnalizi.hataKaydiEkle("API /api/lectures", error.javaClass.simpleName)
+
                 val userFriendlyMessage = when (error) {
                     is NoConnectionError, is NetworkError -> "İnternet bağlantısı yok veya zayıf."
                     is TimeoutError -> "Sunucuya bağlanılamadı, istek zaman aşımına uğradı."
@@ -676,6 +773,7 @@ class MainActivity : AppCompatActivity() {
                         assets.open("offline_mock_data.json").bufferedReader().use { it.readText() }
                     val yerelVeri = org.json.JSONArray(jsonString)
 
+                    listeBasliginiGuncelle("Etkin Oynatma Listesi")
                     fullLectureList.clear()
                     displayedLectureList.clear()
 
@@ -693,6 +791,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     displayedLectureList.addAll(fullLectureList)
+                    listeyiProgramaGoreSirala()
                     adapter.notifyDataSetChanged()
 
                     if (displayedLectureList.isNotEmpty()) {
@@ -821,6 +920,7 @@ class MainActivity : AppCompatActivity() {
                         calismaIlerlemesiniTemizle()
                         val intent = Intent(this, ScheduleActivity::class.java)
                         intent.putExtra("mevcutDersler", fullLectureList)
+                        intent.putExtra("backendUrl", BACKEND_URL.replace("/api/lectures", ""))
                         startActivity(intent)
                     }
                     .show()
@@ -875,7 +975,7 @@ class MainActivity : AppCompatActivity() {
 
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle("Hedef Tamamlandı")
-                        .setMessage("Bugünkü çalışma sürenizi tamamladınız. Video duraklatıldı.")
+                        .setMessage("Bugünkü çalışma sürenizi tamamladınız. Video otomatik duraklatıldı.")
                         .setPositiveButton("Tamam", null)
                         .show()
                 }
