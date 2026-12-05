@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/sort_az"
+        android:title="İsme Göre (A'dan Z'ye)" />
+    <item
+        android:id="@+id/sort_za"
+        android:title="İsme Göre (Z'den A'ya)" />
+    <item
+        android:id="@+id/sort_duration_asc"
+        android:title="Süre: Kısadan Uzuna (SPT)" />
+    <item
+        android:id="@+id/sort_duration_desc"
+        android:title="Süre: Uzundan Kısaya" />
+    <item
+        android:id="@+id/filter_playlists_only"
+        android:title="Sadece Oynatma Listeleri" />
+    <item
+        android:id="@+id/filter_show_all"
+        android:title="Tümünü Göster (Varsayılan)" />
+</menu>

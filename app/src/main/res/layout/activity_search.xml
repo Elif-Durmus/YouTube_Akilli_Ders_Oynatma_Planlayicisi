@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:background="#F8F9FA">
 
-    <!-- Üst Başlık ve Geri Butonu Çubuğu -->
+    <!-- Üst Başlık, Geri Butonu ve Filtre/Sıralama Çubuğu -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -23,13 +23,22 @@
             android:contentDescription="Geri" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="Derslerde Ara"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="#111111"
             android:layout_marginStart="8dp" />
+
+        <ImageButton
+            android:id="@+id/btnFilterSort"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_sort_by_size"
+            android:contentDescription="Sırala ve Filtrele" />
     </LinearLayout>
 
     <!-- Arama Çubuğu -->
